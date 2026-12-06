@@ -24,6 +24,13 @@ any time.
   `vendor_boot.img`, either from this project's releases or built yourself
   (see [docs/BUILDING.md](docs/BUILDING.md)).
 
+**Using a release:** download `xiaomi-veux.img.xz`, `boot.img`,
+`vendor_boot.img` and `SHA256SUMS` into one folder, check them with
+`sha256sum -c SHA256SUMS` (on macOS: `shasum -a 256 -c SHA256SUMS`), then
+unpack the image with `xz -d xiaomi-veux.img.xz`. balenaEtcher can also write
+the `.xz` file directly. Release images log in as user **`user`** with
+password **`147147`**; change it with `passwd` after the first login.
+
 ## 1. Back up the irreplaceable partitions
 
 These hold your IMEI, radio calibration, sensor calibration and Wi-Fi/Bluetooth
@@ -91,8 +98,8 @@ there's no Wi-Fi, sound or GPU acceleration yet. Add the firmware in one of
 two ways.
 
 **Over USB (any computer).** The phone shows up as a USB network device. Use
-the username and password you chose when building, or the ones listed on the
-release page:
+the username and password you chose when building, or `user` / `147147` for a
+release image:
 
 ```sh
 scp veux-firmware.tar.gz user@172.16.42.1:

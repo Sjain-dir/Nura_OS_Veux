@@ -62,7 +62,10 @@ before publishing. Delete this file once everything is ticked.
 
 - [ ] Headphone jack, earpiece and microphones (WCD937x, PORTING-NOTES.md 15.5).
 - [ ] Move to a stable kernel (7.4 final or Nura's current kernel version).
-- [ ] Prebuilt images on a GitHub release (without firmware), with checksums.
+- [x] Prebuilt images for a GitHub release (without firmware), with checksums:
+      v0.1-preview built 2026-12-06 from this repository (login `user` / `147147`).
+      Not booted itself; it is the same build as the tested fresh install apart
+      from the password.
 - [ ] Send the patches upstream (see "Upstreaming candidates" in the porting notes),
       following each project's rules for AI-assisted contributions.
 - [ ] Submit the packages to Nura's pmaports (`device/testing`) and publish the wiki page.

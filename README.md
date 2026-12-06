@@ -69,7 +69,8 @@ them.
 ## Getting started
 
 1. Read **[INSTALL.md](INSTALL.md)**: backups, firmware, SD card, flashing and
-   going back to Android.
+   going back to Android. Prebuilt images are on the **Releases** page (login
+   `user` / `147147`; change it after the first login).
 2. To build the images yourself, read **[docs/BUILDING.md](docs/BUILDING.md)**.
 3. To see how the port was made, problem by problem, read
    **[docs/PORTING-NOTES.md](docs/PORTING-NOTES.md)**.
