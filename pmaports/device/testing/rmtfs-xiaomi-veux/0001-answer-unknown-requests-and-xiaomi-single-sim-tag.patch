@@ -1,0 +1,102 @@
+From: Saksham Jain <saksham.jain.code@gmail.com>
+Subject: [PATCH] Answer unknown requests, and Xiaomi's "get single-SIM tag"
+
+Newer modem firmware sends requests this implementation doesn't know.
+On the Xiaomi POCO X4 Pro 5G (SM6375) the modem sends request 7, a Xiaomi
+extension, and waits for an answer before it finishes booting.
+
+Xiaomi's own rmt_storage answers it with an optional u8 TLV 0x10: 1 for
+single-SIM phones, 2 for dual-SIM. A bare success reply makes the modem
+assert ("single sim tag invalid"); the POCO X4 Pro 5G is dual-SIM, so
+answer 2. Reverse-engineered from /vendor/bin/rmt_storage.
+
+Other unknown requests are logged and get a plain success reply so the
+modem doesn't stall.
+
+Assisted-by: Claude (Anthropic AI) - see AI-ASSISTED.md in the port repository
+---
+diff --git a/rmtfs.c b/rmtfs.c
+index ec33a19..ddf55bd 100644
+--- a/rmtfs.c
++++ b/rmtfs.c
+@@ -357,6 +357,71 @@ static int rmtfs_del_client(uint32_t node, uint32_t port)
+ 	return 0;
+ }
+ 
++/* 2 = dual-SIM, as reported by Xiaomi's rmt_storage on veux */
++#ifndef RMTFS_SINGLE_SIM_TAG
++#define RMTFS_SINGLE_SIM_TAG 2
++#endif
++
++/*
++ * Newer modem firmware sends requests this implementation does not know
++ * about (e.g. msg id 7 on SM6375). Log them and reply with a plain success
++ * result so the remote does not stall waiting for an answer.
++ */
++static void rmtfs_unknown(int sock, const struct qrtr_packet *pkt,
++			  unsigned int msg_id)
++{
++	struct rmtfs_close_resp resp = {};
++	DEFINE_QRTR_PACKET(resp_buf, 256);
++	const uint8_t *data = pkt->data;
++	unsigned int txn;
++	ssize_t len;
++	size_t i;
++	int ret;
++
++	fprintf(stderr, "[RMTFS] unknown request %u from %d:%d, %zu bytes:",
++		msg_id, pkt->node, pkt->port, pkt->data_len);
++	for (i = 0; i < pkt->data_len && i < 64; i++)
++		fprintf(stderr, " %02x", data[i]);
++	fprintf(stderr, "\n");
++
++	if (pkt->data_len < 7)
++		return;
++	txn = data[1] | (data[2] << 8);
++
++	/*
++	 * Xiaomi's rmt_storage answers msg 7 ("get single SIM tag") with an
++	 * optional u8 TLV 0x10: 1 for single-SIM (ro.miui.singlesim=1), 2 for
++	 * dual-SIM. Without it the modem asserts in rmts_api.c.
++	 */
++	if (msg_id == 7) {
++		const uint8_t resp7[] = {
++			0x02, txn & 0xff, txn >> 8, 0x07, 0x00, 0x0b, 0x00,
++			0x02, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
++			0x10, 0x01, 0x00, RMTFS_SINGLE_SIM_TAG,
++		};
++
++		ret = qrtr_sendto(sock, pkt->node, pkt->port, resp7, sizeof(resp7));
++		if (ret < 0)
++			fprintf(stderr, "[RMTFS] failed to send sim tag: %s\n",
++				strerror(-ret));
++		return;
++	}
++
++	len = qmi_encode_message(&resp_buf, QMI_RESPONSE, msg_id, txn, &resp,
++				 rmtfs_close_resp_ei);
++	if (len < 0) {
++		fprintf(stderr, "[RMTFS] failed to encode response: %s\n",
++			strerror(-len));
++		return;
++	}
++
++	ret = qrtr_sendto(sock, pkt->node, pkt->port,
++			  resp_buf.data, resp_buf.data_len);
++	if (ret < 0)
++		fprintf(stderr, "[RMTFS] failed to send response: %s\n",
++			strerror(-ret));
++}
++
+ static int handle_rmtfs(int sock)
+ {
+ 	struct sockaddr_qrtr sq;
+@@ -410,7 +475,7 @@ static int handle_rmtfs(int sock)
+ 			rmtfs_get_dev_error(sock, &pkt);
+ 			break;
+ 		default:
+-			fprintf(stderr, "[RMTFS] Unknown request: %d\n", msg_id);
++			rmtfs_unknown(sock, &pkt, msg_id);
+ 			break;
+ 		}
+ 

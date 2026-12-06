@@ -1,0 +1,38 @@
+From: Saksham Jain <saksham.jain.code@gmail.com>
+Subject: [PATCH 7/9] soc: qcom: pd-mapper: add SM6375 domains
+
+Add the SM6375 protection domains (ADSP audio/root/sensor, CDSP root,
+MPSS root with GPS PDR, MPSS WLAN), matching the firmware's
+modemr.jsn/modemuw.jsn. Without them the WLAN service never appears.
+
+Assisted-by: Claude (Anthropic AI) - see AI-ASSISTED.md in the port repository
+---
+diff --git a/drivers/soc/qcom/qcom_pd_mapper.c b/drivers/soc/qcom/qcom_pd_mapper.c
+index 64ca99d7f..22773b7d7 100644
+--- a/drivers/soc/qcom/qcom_pd_mapper.c
++++ b/drivers/soc/qcom/qcom_pd_mapper.c
+@@ -557,6 +557,16 @@ static const struct qcom_pdm_domain_data *sm6350_domains[] = {
+ 	NULL,
+ };
+ 
++static const struct qcom_pdm_domain_data *sm6375_domains[] = {
++	&adsp_audio_pd,
++	&adsp_root_pd,
++	&adsp_sensor_pd,
++	&cdsp_root_pd,
++	&mpss_root_pd_gps_pdr,
++	&mpss_wlan_pd,
++	NULL,
++};
++
+ static const struct qcom_pdm_domain_data *sm7150_domains[] = {
+ 	&adsp_audio_pd,
+ 	&adsp_root_pd,
+@@ -653,6 +663,7 @@ static const struct of_device_id qcom_pdm_domains[] __maybe_unused = {
+ 	{ .compatible = "qcom,sm4250", .data = sm6115_domains, },
+ 	{ .compatible = "qcom,sm6115", .data = sm6115_domains, },
+ 	{ .compatible = "qcom,sm6350", .data = sm6350_domains, },
++	{ .compatible = "qcom,sm6375", .data = sm6375_domains, },
+ 	{ .compatible = "qcom,sm7150", .data = sm7150_domains, },
+ 	{ .compatible = "qcom,sm7225", .data = sm6350_domains, },
+ 	{ .compatible = "qcom,sm7325", .data = sc7280_domains, },

@@ -1,0 +1,14 @@
+[Unit]
+Description=veux modem GNSS bridge (QMI LOC to NMEA socket)
+After=rmtfs.service tqftpserv.service
+Before=geoclue.service
+
+[Service]
+# The modem comes up in 'shutting-down' mode, which keeps the GNSS engine off
+ExecStartPre=/bin/sh -c 'for i in $(seq 30); do qmicli -d qrtr://0 --dms-set-operating-mode=online && exit 0; sleep 2; done; exit 0'
+ExecStart=/usr/bin/python3 /usr/libexec/veux-gnss
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

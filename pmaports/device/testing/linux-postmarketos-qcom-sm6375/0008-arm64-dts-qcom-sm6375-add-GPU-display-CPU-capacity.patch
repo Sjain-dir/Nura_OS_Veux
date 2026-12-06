@@ -1,0 +1,390 @@
+From: Saksham Jain <saksham.jain.code@gmail.com>
+Subject: [PATCH 8/9] arm64: dts: qcom: sm6375: add GPU, display, CPU capacity and more
+
+Add what the POCO X4 Pro 5G needs that the SoC dtsi lacks: the Adreno 619
+GPU with its GMU wrapper (modelled on SM6115, OPPs from the vendor
+kgsl node), the MDSS/DPU/DSI display pipeline with the display clock
+controller, and capacity-dmips-mhz plus dynamic-power-coefficient on
+every CPU so the scheduler knows the Cortex-A78 cores are the fast ones.
+
+Assisted-by: Claude (Anthropic AI) - see AI-ASSISTED.md in the port repository
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm6375.dtsi b/arch/arm64/boot/dts/qcom/sm6375.dtsi
+index 71a228597..d24a17afe 100644
+--- a/arch/arm64/boot/dts/qcom/sm6375.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm6375.dtsi
+@@ -5,6 +5,7 @@
+ 
+ #include <dt-bindings/clock/qcom,rpmcc.h>
+ #include <dt-bindings/clock/qcom,sm6375-gcc.h>
++#include <dt-bindings/clock/qcom,sm6375-dispcc.h>
+ #include <dt-bindings/clock/qcom,sm6375-gpucc.h>
+ #include <dt-bindings/dma/qcom-gpi.h>
+ #include <dt-bindings/firmware/qcom,scm.h>
+@@ -41,6 +42,8 @@ cpus {
+ 		cpu0: cpu@0 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1024>;
++			dynamic-power-coefficient = <100>;
+ 			reg = <0x0 0x0>;
+ 			clocks = <&cpufreq_hw 0>;
+ 			enable-method = "psci";
+@@ -67,6 +70,8 @@ l3_0: l3-cache {
+ 		cpu1: cpu@100 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1024>;
++			dynamic-power-coefficient = <100>;
+ 			reg = <0x0 0x100>;
+ 			clocks = <&cpufreq_hw 0>;
+ 			enable-method = "psci";
+@@ -88,6 +93,8 @@ l2_100: l2-cache {
+ 		cpu2: cpu@200 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1024>;
++			dynamic-power-coefficient = <100>;
+ 			reg = <0x0 0x200>;
+ 			clocks = <&cpufreq_hw 0>;
+ 			enable-method = "psci";
+@@ -109,6 +116,8 @@ l2_200: l2-cache {
+ 		cpu3: cpu@300 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1024>;
++			dynamic-power-coefficient = <100>;
+ 			reg = <0x0 0x300>;
+ 			clocks = <&cpufreq_hw 0>;
+ 			enable-method = "psci";
+@@ -130,6 +139,8 @@ l2_300: l2-cache {
+ 		cpu4: cpu@400 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1024>;
++			dynamic-power-coefficient = <100>;
+ 			reg = <0x0 0x400>;
+ 			clocks = <&cpufreq_hw 0>;
+ 			enable-method = "psci";
+@@ -151,6 +162,8 @@ l2_400: l2-cache {
+ 		cpu5: cpu@500 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1024>;
++			dynamic-power-coefficient = <100>;
+ 			reg = <0x0 0x500>;
+ 			clocks = <&cpufreq_hw 0>;
+ 			enable-method = "psci";
+@@ -172,6 +185,8 @@ l2_500: l2-cache {
+ 		cpu6: cpu@600 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1946>;
++			dynamic-power-coefficient = <520>;
+ 			reg = <0x0 0x600>;
+ 			clocks = <&cpufreq_hw 1>;
+ 			enable-method = "psci";
+@@ -193,6 +208,8 @@ l2_600: l2-cache {
+ 		cpu7: cpu@700 {
+ 			device_type = "cpu";
+ 			compatible = "qcom,kryo660";
++			capacity-dmips-mhz = <1946>;
++			dynamic-power-coefficient = <520>;
+ 			reg = <0x0 0x700>;
+ 			clocks = <&cpufreq_hw 1>;
+ 			enable-method = "psci";
+@@ -1487,6 +1504,78 @@ usb_1_dwc3: usb@4e00000 {
+ 			};
+ 		};
+ 
++		gpu: gpu@5900000 {
++			compatible = "qcom,adreno-619.1", "qcom,adreno";
++			reg = <0x0 0x05900000 0x0 0x40000>,
++			      <0x0 0x0599e000 0x0 0x1000>,
++			      <0x0 0x05961000 0x0 0x800>;
++			reg-names = "kgsl_3d0_reg_memory",
++				    "cx_mem",
++				    "cx_dbgc";
++
++			/* There's no (real) GMU, so we have to handle quite a bunch of clocks! */
++			clocks = <&gpucc GPU_CC_GX_GFX3D_CLK>,
++				 <&gpucc GPU_CC_AHB_CLK>,
++				 <&gcc GCC_BIMC_GPU_AXI_CLK>,
++				 <&gcc GCC_GPU_MEMNOC_GFX_CLK>,
++				 <&gpucc GPU_CC_CX_GMU_CLK>,
++				 <&gpucc GPU_CC_CXO_CLK>;
++			clock-names = "core",
++				      "iface",
++				      "mem_iface",
++				      "alt_mem_iface",
++				      "gmu",
++				      "xo";
++
++			interrupts = <GIC_SPI 177 IRQ_TYPE_LEVEL_HIGH>;
++
++			iommus = <&adreno_smmu 0>;
++			operating-points-v2 = <&gpu_opp_table>;
++			power-domains = <&rpmpd SM6375_VDDGX>;
++			qcom,gmu = <&gmu_wrapper>;
++
++			#cooling-cells = <2>;
++
++			status = "disabled";
++
++			gpu_zap_shader: zap-shader {
++				memory-region = <&pil_gpu_micro_code_mem>;
++			};
++
++			gpu_opp_table: opp-table {
++				compatible = "operating-points-v2";
++
++				opp-266000000 {
++					opp-hz = /bits/ 64 <266000000>;
++					required-opps = <&rpmpd_opp_low_svs>;
++				};
++
++				opp-390000000 {
++					opp-hz = /bits/ 64 <390000000>;
++					required-opps = <&rpmpd_opp_svs>;
++				};
++
++				opp-490000000 {
++					opp-hz = /bits/ 64 <490000000>;
++					required-opps = <&rpmpd_opp_svs_plus>;
++				};
++
++				opp-650000000 {
++					opp-hz = /bits/ 64 <650000000>;
++					required-opps = <&rpmpd_opp_nom>;
++				};
++			};
++		};
++
++		gmu_wrapper: gmu@596a000 {
++			compatible = "qcom,adreno-gmu-wrapper";
++			reg = <0x0 0x0596a000 0x0 0x30000>;
++			reg-names = "gmu";
++			power-domains = <&gpucc GPU_CX_GDSC>,
++					<&gpucc GPU_GX_GDSC>;
++			power-domain-names = "cx", "gx";
++		};
++
+ 		adreno_smmu: iommu@5940000 {
+ 			compatible = "qcom,sm6375-smmu-v2", "qcom,smmu-v2";
+ 			reg = <0 0x05940000 0 0x10000>;
+@@ -1523,6 +1612,215 @@ gpucc: clock-controller@5990000 {
+ 			#power-domain-cells = <1>;
+ 		};
+ 
++		mdss: display-subsystem@5e00000 {
++			compatible = "qcom,sm6375-mdss";
++			reg = <0x0 0x05e00000 0x0 0x1000>;
++			reg-names = "mdss";
++
++			power-domains = <&dispcc MDSS_GDSC>;
++
++			/* Stop the bootloader's continuous-splash pipeline at probe */
++			resets = <&dispcc DISP_CC_MDSS_CORE_BCR>;
++
++			clocks = <&gcc GCC_DISP_AHB_CLK>,
++				 <&dispcc DISP_CC_MDSS_AHB_CLK>,
++				 <&dispcc DISP_CC_MDSS_MDP_CLK>;
++			clock-names = "iface", "ahb", "core";
++
++			/* SPI 186 per the downstream DT; the binding example's 83 is wrong */
++			interrupts = <GIC_SPI 186 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-controller;
++			#interrupt-cells = <1>;
++
++			iommus = <&apps_smmu 0x820 0x2>;
++
++			#address-cells = <2>;
++			#size-cells = <2>;
++			ranges;
++
++			status = "disabled";
++
++			mdss_mdp: display-controller@5e01000 {
++				compatible = "qcom,sm6375-dpu";
++				reg = <0x0 0x05e01000 0x0 0x8e030>,
++				      <0x0 0x05eb0000 0x0 0x2008>;
++				reg-names = "mdp", "vbif";
++
++				clocks = <&gcc GCC_DISP_HF_AXI_CLK>,
++					 <&dispcc DISP_CC_MDSS_AHB_CLK>,
++					 <&dispcc DISP_CC_MDSS_ROT_CLK>,
++					 <&dispcc DISP_CC_MDSS_MDP_LUT_CLK>,
++					 <&dispcc DISP_CC_MDSS_MDP_CLK>,
++					 <&dispcc DISP_CC_MDSS_VSYNC_CLK>,
++					 <&gcc GCC_DISP_THROTTLE_CORE_CLK>;
++				clock-names = "bus",
++					      "iface",
++					      "rot",
++					      "lut",
++					      "core",
++					      "vsync",
++					      "throttle";
++
++				assigned-clocks = <&dispcc DISP_CC_MDSS_VSYNC_CLK>;
++				assigned-clock-rates = <19200000>;
++
++				operating-points-v2 = <&mdp_opp_table>;
++				power-domains = <&rpmpd SM6375_VDDCX>;
++
++				interrupt-parent = <&mdss>;
++				interrupts = <0>;
++
++				ports {
++					#address-cells = <1>;
++					#size-cells = <0>;
++
++					port@0 {
++						reg = <0>;
++
++						dpu_intf1_out: endpoint {
++							remote-endpoint = <&mdss_dsi0_in>;
++						};
++					};
++				};
++
++				mdp_opp_table: opp-table {
++					compatible = "operating-points-v2";
++
++					opp-200000000 {
++						opp-hz = /bits/ 64 <200000000>;
++						required-opps = <&rpmpd_opp_low_svs>;
++					};
++
++					opp-300000000 {
++						opp-hz = /bits/ 64 <300000000>;
++						required-opps = <&rpmpd_opp_svs>;
++					};
++
++					opp-373500000 {
++						opp-hz = /bits/ 64 <373500000>;
++						required-opps = <&rpmpd_opp_svs_plus>;
++					};
++
++					opp-470000000 {
++						opp-hz = /bits/ 64 <470000000>;
++						required-opps = <&rpmpd_opp_nom>;
++					};
++
++					opp-560000000 {
++						opp-hz = /bits/ 64 <560000000>;
++						required-opps = <&rpmpd_opp_turbo>;
++					};
++				};
++			};
++
++			mdss_dsi0: dsi@5e94000 {
++				compatible = "qcom,sm6375-dsi-ctrl", "qcom,mdss-dsi-ctrl";
++				reg = <0x0 0x05e94000 0x0 0x400>;
++				reg-names = "dsi_ctrl";
++
++				interrupt-parent = <&mdss>;
++				interrupts = <4>;
++
++				clocks = <&dispcc DISP_CC_MDSS_BYTE0_CLK>,
++					 <&dispcc DISP_CC_MDSS_BYTE0_INTF_CLK>,
++					 <&dispcc DISP_CC_MDSS_PCLK0_CLK>,
++					 <&dispcc DISP_CC_MDSS_ESC0_CLK>,
++					 <&dispcc DISP_CC_MDSS_AHB_CLK>,
++					 <&gcc GCC_DISP_HF_AXI_CLK>;
++				clock-names = "byte",
++					      "byte_intf",
++					      "pixel",
++					      "core",
++					      "iface",
++					      "bus";
++
++				assigned-clocks = <&dispcc DISP_CC_MDSS_BYTE0_CLK_SRC>,
++						  <&dispcc DISP_CC_MDSS_PCLK0_CLK_SRC>;
++				assigned-clock-parents = <&mdss_dsi0_phy 0>, <&mdss_dsi0_phy 1>;
++
++				operating-points-v2 = <&dsi_opp_table>;
++				power-domains = <&rpmpd SM6375_VDDMX>;
++
++				phys = <&mdss_dsi0_phy>;
++				phy-names = "dsi";
++
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				status = "disabled";
++
++				ports {
++					#address-cells = <1>;
++					#size-cells = <0>;
++
++					port@0 {
++						reg = <0>;
++
++						mdss_dsi0_in: endpoint {
++							remote-endpoint = <&dpu_intf1_out>;
++						};
++					};
++
++					port@1 {
++						reg = <1>;
++
++						mdss_dsi0_out: endpoint {
++						};
++					};
++				};
++
++				dsi_opp_table: opp-table {
++					compatible = "operating-points-v2";
++
++					opp-187500000 {
++						opp-hz = /bits/ 64 <187500000>;
++						required-opps = <&rpmpd_opp_low_svs>;
++					};
++
++					opp-300000000 {
++						opp-hz = /bits/ 64 <300000000>;
++						required-opps = <&rpmpd_opp_svs>;
++					};
++
++					opp-358000000 {
++						opp-hz = /bits/ 64 <358000000>;
++						required-opps = <&rpmpd_opp_svs_plus>;
++					};
++				};
++			};
++
++			mdss_dsi0_phy: phy@5e94400 {
++				compatible = "qcom,sm6375-dsi-phy-7nm";
++				reg = <0x0 0x05e94400 0x0 0x200>,
++				      <0x0 0x05e94600 0x0 0x280>,
++				      <0x0 0x05e94900 0x0 0x264>;
++				reg-names = "dsi_phy",
++					    "dsi_phy_lane",
++					    "dsi_pll";
++
++				clocks = <&dispcc DISP_CC_MDSS_AHB_CLK>,
++					 <&rpmcc RPM_SMD_XO_CLK_SRC>;
++				clock-names = "iface", "ref";
++
++				#clock-cells = <1>;
++				#phy-cells = <0>;
++
++				status = "disabled";
++			};
++		};
++
++		dispcc: clock-controller@5f00000 {
++			compatible = "qcom,sm6375-dispcc";
++			reg = <0x0 0x05f00000 0x0 0x20000>;
++			clocks = <&rpmcc RPM_SMD_XO_CLK_SRC>,
++				 <&gcc GCC_DISP_GPLL0_CLK_SRC>,
++				 <&mdss_dsi0_phy 0>,
++				 <&mdss_dsi0_phy 1>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++			#power-domain-cells = <1>;
++		};
++
+ 		remoteproc_mss: remoteproc@6080000 {
+ 			compatible = "qcom,sm6375-mpss-pas";
+ 			reg = <0x0 0x06080000 0x0 0x10000>;

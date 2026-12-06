@@ -1,0 +1,9 @@
+# Never commit firmware, modem data, backups or images
+*.tar.gz
+*.img
+*.mbn
+*.mdt
+*.b[0-9][0-9]
+veux-backup/
+modem_fs*
+__pycache__/

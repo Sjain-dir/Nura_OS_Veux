@@ -1,0 +1,75 @@
+From: Saksham Jain <saksham.jain.code@gmail.com>
+Subject: [PATCH 6/9] power: supply: bq25890: take the input current limit from a Type-C supplier
+
+On boards where D+/D- are routed to the SoC instead of the charger, the
+BQ25890's BC1.2 detection can't run and the input limit stays at 500 mA.
+When the supplier is a Type-C/PD port (TCPM), use its CURRENT_MAX as the
+input current limit and turn off automatic D+/D- detection.
+
+Raises charging on the POCO X4 Pro 5G from about 2 W to 15 W.
+
+Assisted-by: Claude (Anthropic AI) - see AI-ASSISTED.md in the port repository
+---
+diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
+index 6af181190..2c486638c 100644
+--- a/drivers/power/supply/bq25890_charger.c
++++ b/drivers/power/supply/bq25890_charger.c
+@@ -740,6 +740,45 @@ static int bq25890_charger_get_scaled_iinlim_regval(struct bq25890_device *bq,
+ 	return bq25890_find_idx(iinlim_ua, TBL_IINLIM);
+ }
+ 
++/*
++ * Boards that route D+/D- to the SoC instead of the charger cannot use BC1.2
++ * detection (it always reports an unknown adapter, 500mA). If our supplier is
++ * a USB Type-C port manager, use the current it negotiated instead.
++ */
++static bool bq25890_charger_typec_power_changed(struct bq25890_device *bq)
++{
++	union power_supply_propval val;
++	int iinlim_ua = 500000;
++	int ret;
++
++	ret = power_supply_get_property_from_supplier(bq->charger,
++						      POWER_SUPPLY_PROP_USB_TYPE,
++						      &val);
++	if (ret)
++		return false;
++
++	switch (val.intval) {
++	case POWER_SUPPLY_USB_TYPE_C:
++	case POWER_SUPPLY_USB_TYPE_PD:
++	case POWER_SUPPLY_USB_TYPE_PD_PPS:
++		break;
++	default:
++		return false;
++	}
++
++	ret = power_supply_get_property_from_supplier(bq->charger,
++						      POWER_SUPPLY_PROP_CURRENT_MAX,
++						      &val);
++	if (!ret && val.intval > iinlim_ua)
++		iinlim_ua = val.intval;
++
++	/* BC1.2 detection would override the limit set here */
++	bq25890_field_write(bq, F_AUTO_DPDM_EN, 0);
++	bq25890_field_write(bq, F_IINLIM,
++			    bq25890_charger_get_scaled_iinlim_regval(bq, iinlim_ua));
++	return true;
++}
++
+ /* On the BQ25892 try to get charger-type info from our supplier */
+ static void bq25890_charger_external_power_changed(struct power_supply *psy)
+ {
+@@ -747,8 +786,11 @@ static void bq25890_charger_external_power_changed(struct power_supply *psy)
+ 	union power_supply_propval val;
+ 	int input_current_limit, ret;
+ 
+-	if (bq->chip_version != BQ25892)
++	if (bq->chip_version != BQ25892) {
++		if (bq25890_charger_typec_power_changed(bq))
++			power_supply_changed(psy);
+ 		return;
++	}
+ 
+ 	ret = power_supply_get_property_from_supplier(psy,
+ 						      POWER_SUPPLY_PROP_USB_TYPE,

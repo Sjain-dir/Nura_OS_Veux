@@ -1,0 +1,98 @@
+# Maintainer: Saksham Jain <saksham.jain.code@gmail.com>
+_flavor="postmarketos-qcom-sm6375"
+pkgname=linux-$_flavor
+pkgver=7.4_rc4
+pkgrel=0
+pkgdesc="Mainline kernel for SM6375 devices (Xiaomi POCO X4 Pro 5G)"
+arch="aarch64"
+_carch="arm64"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps
+	pmb:cross-native
+	pmb:kconfigcheck-community
+	"
+makedepends="
+	bison
+	clang
+	clang-libclang
+	elfutils-dev
+	findutils
+	flex
+	installkernel
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	python3
+	rust
+	rust-bindgen
+	rust-src
+	rustfmt
+	zstd
+"
+
+_tag="${pkgver/_/-}"
+_config="config-$_flavor.$arch"
+
+# Source
+source="
+	https://git.kernel.org/torvalds/t/linux-$_tag.tar.gz
+	0001-dt-bindings-input-touchscreen-add-Goodix-GTX8.patch
+	0002-Input-add-Goodix-GTX8-touchscreen-driver.patch
+	0003-clk-qcom-dispcc-sm6375-skip-halt-check-on-always-on-branches.patch
+	0004-drm-msm-a6xx-use-the-GMU-wrapper-for-A619-holi.patch
+	0005-drm-panel-add-Xiaomi-K6S-38-0C-0A-AMOLED-panel.patch
+	0006-power-supply-bq25890-take-input-current-from-a-Type-C-supplier.patch
+	0007-soc-qcom-pd-mapper-add-SM6375.patch
+	0008-arm64-dts-qcom-sm6375-add-GPU-display-CPU-capacity.patch
+	0009-arm64-dts-qcom-add-Xiaomi-POCO-X4-Pro-5G.patch
+	$_config
+"
+builddir="$srcdir/linux-$_tag"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/$_config" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-$_flavor"
+}
+
+package() {
+	# Old GZIP'd kernel image for boot.img compatibility
+	install -Dm644 "$builddir/arch/$_carch/boot/vmlinuz" \
+		"$pkgdir/boot/vmlinuz"
+
+	make modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_PATH="$pkgdir"/boot/ \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+	rm "$pkgdir"/usr/lib/modules/*/build
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
+}
+
+# Regenerate with: pmbootstrap checksum linux-postmarketos-qcom-sm6375
+sha512sums="
+df2d9560c6da42cf3620d7abb6b4070c86165b46c6e686f94c4585fc3b887d30cc38550390b1be2dccdafe226ad60f1e5604c080853c25da618a74d38bb75c28  linux-7.4-rc4.tar.gz
+3af3b061819cd6755abbb92b3996f2adf9f94aafec60f4dcb9ba8e9d599238d3503dba4f85ce53f80b1d165f21436d8bbec9b524afb578a24048338fc1f2d44a  0001-dt-bindings-input-touchscreen-add-Goodix-GTX8.patch
+e83cb7461b4b5fee4156a7eacd63c8a4c5149314767025e3537b75e67ca67e93df0acd5ef180759c4456aab760697c0e98874e057414d8e8eca09994928835c1  0002-Input-add-Goodix-GTX8-touchscreen-driver.patch
+e6e072d36236be71fe65fe80cb48ceed3aa4e866c7f1613bbac6eae573710b2c06c42f15df12e655b6bd19ad2d620e100a19f43f4d7d94d1a7b62d31df669e4c  0003-clk-qcom-dispcc-sm6375-skip-halt-check-on-always-on-branches.patch
+56ca35c61b4cd0499813fddc9c4ae805bf5b9ad2031241509e6f5a9b8437edc296bd2304730a25ed228810c629a6ef6a06704de76d5be1b03be7cf232e30222e  0004-drm-msm-a6xx-use-the-GMU-wrapper-for-A619-holi.patch
+e3569ec9bbb2de40770342441d70face3467df68fd9ee022eb1cb1f173bd6d9ab0364b62ded9cb33a6571cd10219bbff6f6894e14c477867f9b571a9797fb21c  0005-drm-panel-add-Xiaomi-K6S-38-0C-0A-AMOLED-panel.patch
+05aabb4bddb83d47cad973b2f8edae2513c98dd5d7e13430756e0696aa030f8a653a9c620cd80248ad9ff2f673341e185dff478fae48d0a4b4e508e662725a53  0006-power-supply-bq25890-take-input-current-from-a-Type-C-supplier.patch
+c09007a93c752a0194c27d706ad5f470f59ab03adb4322f724e49467ffd032f538007666bce02d59f3010422f08996967a6a1be5061d1d552bbdca83a3b0beb2  0007-soc-qcom-pd-mapper-add-SM6375.patch
+6cd92a4c5e04a1b6b691b67bef9b4f870953bd5bcbad342b65a555dfc973fc96a96f93ab19f27392b04774d6190d70b1568123c72192b6b8c49c1314904a1736  0008-arm64-dts-qcom-sm6375-add-GPU-display-CPU-capacity.patch
+f83e0d0c8241a4db4564ae2fbe386b550342012342919f092431c75ed8233cedfce1ad93dae04829b5c124dc3163dfb76d00469607a20304d4133e4814e8f0f2  0009-arm64-dts-qcom-add-Xiaomi-POCO-X4-Pro-5G.patch
+23825e37ec2f71ae87b912bdc1879c431112fe3ba24346a6f31b91f0c643370f44eb43819fe1d1097b5c586c3747b8f54df0e74f41bc43a1889edbf0a2636995  config-postmarketos-qcom-sm6375.aarch64
+"

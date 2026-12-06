@@ -1,0 +1,34 @@
+From: Saksham Jain <saksham.jain.code@gmail.com>
+Subject: [PATCH 3/9] clk: qcom: dispcc-sm6375: skip the halt check on always-on branches
+
+disp_cc_sleep_clk and disp_cc_xo_clk are always on and have no parent
+modelled in Linux. On the POCO X4 Pro 5G their halt bit never clears, so
+enabling them times out and the display clock controller fails to probe.
+Skip the halt check for these two branches.
+
+Assisted-by: Claude (Anthropic AI) - see AI-ASSISTED.md in the port repository
+---
+diff --git a/drivers/clk/qcom/dispcc-sm6375.c b/drivers/clk/qcom/dispcc-sm6375.c
+index 167dd369a..8be46f35d 100644
+--- a/drivers/clk/qcom/dispcc-sm6375.c
++++ b/drivers/clk/qcom/dispcc-sm6375.c
+@@ -477,7 +477,8 @@ static struct clk_branch disp_cc_mdss_vsync_clk = {
+ };
+ 
+ static struct clk_branch disp_cc_sleep_clk = {
+-	.halt_check = BRANCH_HALT,
++	/* Always-on, no parent in Linux: the halt bit never clears on veux */
++	.halt_check = BRANCH_HALT_SKIP,
+ 	.clkr = {
+ 		.enable_reg = 0x5004,
+ 		.enable_mask = BIT(0),
+@@ -490,7 +491,8 @@ static struct clk_branch disp_cc_sleep_clk = {
+ };
+ 
+ static struct clk_branch disp_cc_xo_clk = {
+-	.halt_check = BRANCH_HALT,
++	/* Always-on, no parent in Linux: the halt bit never clears on veux */
++	.halt_check = BRANCH_HALT_SKIP,
+ 	.clkr = {
+ 		.enable_reg = 0x5008,
+ 		.enable_mask = BIT(0),

@@ -1,0 +1,35 @@
+From: Saksham Jain <saksham.jain.code@gmail.com>
+Subject: [PATCH 4/9] drm/msm/a6xx: use the GMU wrapper for A619 on SM6375 (holi)
+
+The A619 in the "holi" SoCs (SM6375, SM4350) has a GMU wrapper, a plain
+register block, instead of a real GMU, like the A610 on SM6115. Both
+catalog entries use a6xx_gpu_funcs, the table for GPUs with a real GMU,
+so the first GPU use runs a6xx_gmu_pm_resume(), touches GMU hardware that
+doesn't exist, and locks up the SoC bus without any kernel message.
+
+Use a6xx_gmuwrapper_funcs for both entries, as the A610 already does.
+
+Assisted-by: Claude (Anthropic AI) - see AI-ASSISTED.md in the port repository
+---
+diff --git a/drivers/gpu/drm/msm/adreno/a6xx_catalog.c b/drivers/gpu/drm/msm/adreno/a6xx_catalog.c
+index 4ef2bd6e7..151b70727 100644
+--- a/drivers/gpu/drm/msm/adreno/a6xx_catalog.c
++++ b/drivers/gpu/drm/msm/adreno/a6xx_catalog.c
+@@ -878,7 +878,7 @@ static const struct adreno_info a6xx_gpus[] = {
+ 		.gmem = SZ_512K,
+ 		.quirks = ADRENO_QUIRK_4GB_VA,
+ 		.inactive_period = DRM_MSM_INACTIVE_PERIOD,
+-		.funcs = &a6xx_gpu_funcs,
++		.funcs = &a6xx_gmuwrapper_funcs,
+ 		.zapfw = "a615_zap.mdt",
+ 		.a6xx = &(const struct a6xx_info) {
+ 			.hwcg = a615_hwcg,
+@@ -903,7 +903,7 @@ static const struct adreno_info a6xx_gpus[] = {
+ 		.gmem = SZ_512K,
+ 		.quirks = ADRENO_QUIRK_4GB_VA,
+ 		.inactive_period = DRM_MSM_INACTIVE_PERIOD,
+-		.funcs = &a6xx_gpu_funcs,
++		.funcs = &a6xx_gmuwrapper_funcs,
+ 		.zapfw = "a615_zap.mdt",
+ 		.a6xx = &(const struct a6xx_info) {
+ 			.hwcg = a615_hwcg,

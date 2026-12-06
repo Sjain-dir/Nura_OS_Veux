@@ -1,0 +1,86 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Maintainer: Saksham Jain <saksham.jain.code@gmail.com>
+pkgname=device-xiaomi-veux
+pkgdesc="Xiaomi POCO X4 Pro 5G"
+pkgver=1
+pkgrel=0
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+# bootmac: WCN3990 BT has no public address and stays unconfigured without it
+# rmtfs-xiaomi-veux: the modem (and so Wi-Fi) needs EFS served from files
+# Redistributable firmware; Xiaomi's signed firmware comes from extract-firmware.py:
+#   firmware-qcom-adreno-a630-sqe: GPU microcode (the A619 uses the a630 SQE)
+#   linux-firmware-ath10k: WCN3990 Wi-Fi board data
+#   linux-firmware-qca: WCN3990 Bluetooth firmware
+depends="
+	android-tools
+	bootmac
+	firmware-qcom-adreno-a630-sqe
+	linux-firmware-ath10k
+	linux-firmware-qca
+	linux-postmarketos-qcom-sm6375
+	postmarketos-base
+	rmtfs-xiaomi-veux
+	tqftpserv
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	ucm-HiFi.conf
+	ucm-Xiaomi-POCO-X4-Pro-5G.conf
+	wireplumber-51-xiaomi-veux-speaker.conf
+	90-xiaomi-veux-gpu.rules
+	veux-gnss.py
+	veux-gnss.service
+	geoclue-veux-gnss.conf
+"
+subpackages="$pkgname-gnss"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	install -Dm644 "$srcdir"/ucm-HiFi.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/Xiaomi/veux/HiFi.conf
+	install -Dm644 "$srcdir"/ucm-Xiaomi-POCO-X4-Pro-5G.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/conf.d/sm4250/Xiaomi-POCO-X4-Pro-5G.conf
+	install -Dm644 "$srcdir"/wireplumber-51-xiaomi-veux-speaker.conf \
+		"$pkgdir"/usr/share/wireplumber/wireplumber.conf.d/51-xiaomi-veux-speaker.conf
+	install -Dm644 "$srcdir"/90-xiaomi-veux-gpu.rules \
+		"$pkgdir"/usr/lib/udev/rules.d/90-xiaomi-veux-gpu.rules
+}
+
+gnss() {
+	pkgdesc="Modem GPS for Xiaomi POCO X4 Pro 5G (QMI LOC to geoclue NMEA bridge)"
+	depends="geoclue libqmi libqrtr-glib py3-gobject3"
+	install_if="$pkgname=$pkgver-r$pkgrel"
+
+	install -Dm755 "$srcdir"/veux-gnss.py "$subpkgdir"/usr/libexec/veux-gnss
+	install -Dm644 "$srcdir"/veux-gnss.service \
+		"$subpkgdir"/usr/lib/systemd/system/veux-gnss.service
+	install -Dm644 "$srcdir"/geoclue-veux-gnss.conf \
+		"$subpkgdir"/etc/geoclue/conf.d/90-veux-gnss.conf
+	mkdir -p "$subpkgdir"/usr/lib/systemd/system-preset
+	echo "enable veux-gnss.service" > \
+		"$subpkgdir"/usr/lib/systemd/system-preset/90-veux-gnss.preset
+}
+
+sha512sums="
+3a0c88a4d1308ef7bf0dab7746bbd24010c03671d3ed42e4bbdf6583b0075f8905472200741277b6fc8d3487224ee485f7d3d8beb600ab5c7e0b43b30e2cf2de  deviceinfo
+baa8e692b9ebf6cf17e42608a2ead6e06b72ca089f58b9e917c21db34d20c8a91b99f72e914b991efe38749110f7e0308a22ff3f3ee8a88794a7b0cb30b012f1  kernel-cmdline.conf
+e4a8246072c354e11df8c74094a96f387418a34ac3ce0184e12c04ddd7d584e5da6d2ccdabc0f5ad369a48653898537fc65ab94a65c4266970649f4446b7440e  modules-initfs
+20d32c58c629032d2d16ac309504d903b4cbbe8a4dc321ae15026522acd7bc402265b83eafa7ef594daf2c54ce8db8578424f79253d71b87b4f95ff043a62480  ucm-HiFi.conf
+bdce95d57d951febd005938905a11c65a9307dc4b768b86f7334a954db0afb877fcacc1afe39c456bfe2cf0d3752844f3cdc9e8baa8cef6ba36169137a358f90  ucm-Xiaomi-POCO-X4-Pro-5G.conf
+df0c4c2899c5a9dfe25aa6c37b5c9daf70b14cc4d30cdd6bada564d5d7be58ab5ced1fcc7ab1de8bde0f0176d0cb2a5089544ce2da8dee393a19e78d353231dc  wireplumber-51-xiaomi-veux-speaker.conf
+80685255120bd5b8d394b0eb5071195cbf5480a3c3adb1310de38633f2fce7b7d8fa5be0d33296139da463bac18553b013d43d3f0b5d19450ba1c39bbd5c3c4f  90-xiaomi-veux-gpu.rules
+563a7e3c23b25706f26c70f5c73ca449ad1650b92873e6f76049c5bf6a9c6d2ee7bb5ad1ed65c82c1e4e68d21acac605f0abf2a5db27827fd29828aafbb8bccb  veux-gnss.py
+3da9b993b51378ea6e2c9876400f1eac19c5debdca714b48e0e02239abcd42afc293acc558437d188c7503efbaf343d61b1074fd6971cddc6737149d4d96cc38  veux-gnss.service
+ffabea936cbe85f66a6ff07906faabd399d817f02edbc91f09b43e8c7612f14bfd0fecc3a71294f855d930af216e0ef514e72eb298fc71da347f4361693ef5db  geoclue-veux-gnss.conf
+"

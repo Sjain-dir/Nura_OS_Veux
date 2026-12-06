@@ -1,0 +1,4 @@
+# Re-evaluate the GPU clock every 16 ms (one 60 Hz frame) instead of 50 ms, so
+# the GPU leaves its 266 MHz idle clock within a frame or two of an animation
+# starting. Idle power is unchanged: it also drops back sooner.
+ACTION=="add", SUBSYSTEM=="devfreq", KERNEL=="5900000.gpu", ATTR{polling_interval}="16"
