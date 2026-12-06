@@ -18,8 +18,7 @@ before publishing. Delete this file once everything is ticked.
 - [x] Firmware extraction tool with model and panel checks
       (`squash_mdt.py` output verified byte-identical to the firmware in use)
 - [x] Flash tool that only writes `boot_b`/`vendor_boot_b`
-- [x] User guide (INSTALL.md), build guide, porting notes without private details,
-      wiki page draft
+- [x] User guide (INSTALL.md), build guide, porting notes without private details
 - [x] GPU clock polling tweak (16 ms) moved into the device package
 - [x] Redmi models removed from the device tree and panel driver comments
 - [x] Kernel patches, device tree, config and audio profile match kernel r18 /
@@ -66,9 +65,12 @@ before publishing. Delete this file once everything is ticked.
       v0.1-preview built 2026-12-06 from this repository (login `user` / `147147`).
       Not booted itself; it is the same build as the tested fresh install apart
       from the password.
-- [ ] Send the patches upstream (see "Upstreaming candidates" in the porting notes),
-      following each project's rules for AI-assisted contributions.
-- [ ] Submit the packages to Nura's pmaports (`device/testing`) and publish the wiki page.
+- [ ] Maybe: send the kernel patches upstream (see "Upstreaming candidates" in
+      the porting notes). Read the Linux kernel's current rules for AI-assisted
+      patches first; every patch here carries an `Assisted-by:` trailer.
+- Not possible: Nura's pmaports and wiki. Nura's AI policy doesn't accept
+  contributions made with generative AI, so this port stays an unofficial,
+  separate project. Don't promote it in Nura's channels either.
 
 ## Review before pushing
 

@@ -43,6 +43,8 @@ know.
   carry an `Assisted-by:` trailer. Anyone sending them upstream should follow
   that project's rules for AI-assisted contributions and take responsibility for
   the code as its submitter.
+- **Nura doesn't accept AI-assisted contributions**, so this port stays a
+  separate, unofficial project. Please report its problems here, not to Nura.
 
 ## Where it's visible
 

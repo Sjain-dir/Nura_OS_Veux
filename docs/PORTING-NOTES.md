@@ -704,6 +704,11 @@ What didn't work:
 
 ## 20. Upstreaming candidates
 
+> These would be the targets if the work were submitted. Nura's pmaports and
+> wiki are not among them: Nura's AI policy doesn't accept AI-assisted
+> contributions. For the kernel and rmtfs, check each project's current rules for
+> AI-assisted patches before sending anything.
+
 | Change | Target |
 |---|---|
 | A619 holi catalog: `a6xx_gmuwrapper_funcs` for SM6375/SM4350 | drm/msm (dri-devel, linux-arm-msm) |
@@ -721,7 +726,6 @@ What didn't work:
 | `CONFIG_SCHEDSTATS=n` Rust binder layout bug (track Rust-for-Linux #1269) | — |
 | `sm6375-xiaomi-veux.dts` board file | arm64 qcom DTS |
 | rmtfs: reply to Xiaomi's request 7 (single-SIM tag) | linux-msm/rmtfs |
-| Device and kernel packages, wiki page | Nura/postmarketOS pmaports, wiki.nura.eco |
 
 ---
 

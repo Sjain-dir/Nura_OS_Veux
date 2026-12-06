@@ -9,6 +9,13 @@ Mainline Linux and [Nura](https://nura.eco) (the new name of postmarketOS) for t
 > and reviewed by a human who also did all the testing on a real phone. Read
 > [AI-ASSISTED.md](AI-ASSISTED.md) for what that means and what it doesn't.
 
+> [!NOTE]
+> **Unofficial.** This port is not part of Nura and not affiliated with it. Nura's
+> AI policy doesn't accept contributions made with generative AI, so this port
+> will not be submitted to Nura, and we respect that. Please **don't report
+> problems with this port to Nura's channels or bug tracker**; open an issue here
+> instead.
+
 > [!WARNING]
 > **Experimental. Use at your own risk.** You need an unlocked bootloader, a
 > microSD card and a computer. Android stays installed and you can go back to it
@@ -87,7 +94,7 @@ them.
 | `tools/flash-veux.sh` | Flashes slot `_b` only; switches between Nura and Android |
 | `tools/squash_mdt.py` | Reassembles split Qualcomm firmware (used by the extractor) |
 | `tools/update-kernel-config.sh` | Rebuilds the kernel config from the fragment in `kernel/` |
-| `docs/` | Building, porting notes, a draft wiki page |
+| `docs/` | Building and porting notes |
 
 ## Credits
 
